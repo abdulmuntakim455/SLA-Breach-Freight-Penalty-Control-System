@@ -1,0 +1,19 @@
+{
+  "properties": {
+    "activities": [],
+    "parameters": {
+      "p_source_path": {
+        "type": "string"
+      },
+      "p_target_table": {
+        "type": "string"
+      },
+      "p_load_mode": {
+        "type": "string"
+      },
+      "p_timestamp_column": {
+        "type": "string"
+      }
+    }
+  }
+}

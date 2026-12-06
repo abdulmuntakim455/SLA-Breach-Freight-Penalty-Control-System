@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Notebook",
+    "displayName": "sla_breach_breach"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "a5d9d499-c550-a71d-4f9e-1d3814c19e15"
+  }
+}

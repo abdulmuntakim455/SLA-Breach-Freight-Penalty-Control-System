@@ -1,0 +1,232 @@
+{
+  "properties": {
+    "activities": [
+      {
+        "type": "Lookup",
+        "typeProperties": {
+          "source": {
+            "type": "LakehouseTableSource"
+          },
+          "datasetSettings": {
+            "type": "LakehouseTable",
+            "typeProperties": {
+              "schema": "dbo",
+              "table": "ctl_watermark"
+            },
+            "schema": [],
+            "linkedService": {
+              "name": "LH_SLA_BREACH_BRONZE",
+              "properties": {
+                "type": "Lakehouse",
+                "typeProperties": {
+                  "artifactId": "625cd7dd-9abf-8b38-42b3-62eecec33dab",
+                  "workspaceId": "00000000-0000-0000-0000-000000000000",
+                  "rootFolder": "Tables"
+                },
+                "annotations": []
+              }
+            },
+            "annotations": []
+          },
+          "firstRowOnly": false
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Lookup_ERP_Watermark",
+        "dependsOn": []
+      },
+      {
+        "type": "Filter",
+        "typeProperties": {
+          "items": {
+            "value": "@activity('Lookup_ERP_Watermark').output.value",
+            "type": "Expression"
+          },
+          "condition": {
+            "value": "@and(     equals(item().source_system, 'ERP'),     equals(item().source_table, pipeline().parameters.p_source_table) )",
+            "type": "Expression"
+          }
+        },
+        "name": "Filter_Current_Table_Watermark",
+        "dependsOn": [
+          {
+            "activity": "Lookup_ERP_Watermark",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "IfCondition",
+        "typeProperties": {
+          "expression": {
+            "value": "@equals(pipeline().parameters.p_load_mode, 'FULL')",
+            "type": "Expression"
+          },
+          "ifTrueActivities": [
+            {
+              "type": "SetVariable",
+              "typeProperties": {
+                "variableName": "v_source_query",
+                "value": {
+                  "value": "@concat(\n    'SELECT * FROM [',\n    pipeline().parameters.p_source_schema,\n    '].[',\n    pipeline().parameters.p_source_table,\n    ']'\n)",
+                  "type": "Expression"
+                }
+              },
+              "policy": {
+                "secureInput": false,
+                "secureOutput": false
+              },
+              "name": "Set_Full_Extraction_Query",
+              "dependsOn": []
+            }
+          ],
+          "ifFalseActivities": [
+            {
+              "type": "SetVariable",
+              "typeProperties": {
+                "variableName": "v_source_query",
+                "value": {
+                  "value": "@concat(\n    'SELECT * FROM [',\n    pipeline().parameters.p_source_schema,\n    '].[',\n    pipeline().parameters.p_source_table,\n    '] WHERE [',\n    pipeline().parameters.p_watermark_column,\n    '] >= DATEADD(MINUTE, -5, ''',\n    string(first(activity('Filter_Current_Table_Watermark').output.value).last_successful_watermark),\n    ''')'\n)",
+                  "type": "Expression"
+                }
+              },
+              "policy": {
+                "secureInput": false,
+                "secureOutput": false
+              },
+              "name": "Set_Incremental_Extraction_Query",
+              "dependsOn": []
+            }
+          ]
+        },
+        "name": "If_Load_Mode",
+        "dependsOn": [
+          {
+            "activity": "Filter_Current_Table_Watermark",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "Copy",
+        "typeProperties": {
+          "source": {
+            "type": "AzureSqlSource",
+            "sqlReaderQuery": {
+              "value": "@variables('v_source_query')",
+              "type": "Expression"
+            },
+            "partitionOption": "None",
+            "queryTimeout": "02:00:00",
+            "datasetSettings": {
+              "type": "AzureSqlTable",
+              "typeProperties": {
+                "database": "ERP-SOURCE"
+              },
+              "schema": [],
+              "externalReferences": {
+                "connection": "ac19d3da-07e1-448d-a2af-3df09e1b7cd1"
+              },
+              "annotations": []
+            }
+          },
+          "sink": {
+            "type": "LakehouseTableSink",
+            "tableActionOption": "Append",
+            "applyVOrder": false,
+            "enableTimestampNtz": false,
+            "datasetSettings": {
+              "type": "LakehouseTable",
+              "typeProperties": {
+                "schema": {
+                  "value": "dbo",
+                  "type": "Expression"
+                },
+                "table": {
+                  "value": "@pipeline().parameters.p_target_table",
+                  "type": "Expression"
+                }
+              },
+              "schema": [],
+              "linkedService": {
+                "name": "LH_SLA_BREACH_BRONZE",
+                "properties": {
+                  "type": "Lakehouse",
+                  "typeProperties": {
+                    "artifactId": "625cd7dd-9abf-8b38-42b3-62eecec33dab",
+                    "workspaceId": "00000000-0000-0000-0000-000000000000",
+                    "rootFolder": "Tables"
+                  },
+                  "annotations": []
+                }
+              },
+              "annotations": []
+            }
+          },
+          "translator": {
+            "type": "TabularTranslator",
+            "typeConversion": true,
+            "typeConversionSettings": {
+              "allowDataTruncation": true,
+              "treatBooleanAsNumber": false
+            }
+          },
+          "enableStaging": false
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Copy_ERP_To_Bronze",
+        "dependsOn": [
+          {
+            "activity": "If_Load_Mode",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      }
+    ],
+    "parameters": {
+      "p_source_schema": {
+        "type": "string",
+        "defaultValue": "erp"
+      },
+      "p_source_table": {
+        "type": "string"
+      },
+      "p_target_table": {
+        "type": "string"
+      },
+      "p_load_mode": {
+        "type": "string",
+        "defaultValue": "FULL"
+      },
+      "p_watermark_column": {
+        "type": "string",
+        "defaultValue": "modified_at"
+      },
+      "p_primary_key_column": {
+        "type": "string"
+      }
+    },
+    "variables": {
+      "v_source_query": {
+        "type": "String"
+      }
+    }
+  }
+}

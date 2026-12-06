@@ -1,0 +1,55 @@
+{
+  "properties": {
+    "activities": [
+      {
+        "type": "Lookup",
+        "typeProperties": {
+          "source": {
+            "type": "LakehouseTableSource"
+          },
+          "datasetSettings": {
+            "type": "LakehouseTable",
+            "typeProperties": {
+              "schema": "dbo",
+              "table": "ctl_ingestion_config"
+            },
+            "schema": [],
+            "linkedService": {
+              "name": "LH_SLA_BREACH_BRONZE",
+              "properties": {
+                "type": "Lakehouse",
+                "typeProperties": {
+                  "artifactId": "625cd7dd-9abf-8b38-42b3-62eecec33dab",
+                  "workspaceId": "00000000-0000-0000-0000-000000000000",
+                  "rootFolder": "Tables"
+                },
+                "annotations": []
+              }
+            },
+            "annotations": []
+          },
+          "firstRowOnly": false
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Lookup_Active_Config",
+        "dependsOn": []
+      }
+    ],
+    "parameters": {
+      "p_load_mode": {
+        "type": "string",
+        "defaultValue": "FULL"
+      },
+      "p_source_system": {
+        "type": "string",
+        "defaultValue": "ALL"
+      }
+    }
+  }
+}

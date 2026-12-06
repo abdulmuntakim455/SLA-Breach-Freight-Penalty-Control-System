@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "DataPipeline",
+    "displayName": "PL_3PL_Ingestion"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "05adb23d-c347-8196-4347-60900038658f"
+  }
+}

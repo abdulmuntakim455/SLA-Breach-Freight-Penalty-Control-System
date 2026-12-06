@@ -1,0 +1,28 @@
+{
+  "properties": {
+    "activities": [],
+    "parameters": {
+      "p_source_schema": {
+        "type": "string",
+        "defaultValue": "erp"
+      },
+      "p_source_table": {
+        "type": "string"
+      },
+      "p_target_table": {
+        "type": "string"
+      },
+      "p_load_mode": {
+        "type": "string",
+        "defaultValue": "FULL"
+      },
+      "p_watermark_column": {
+        "type": "string",
+        "defaultValue": "modified_at"
+      },
+      "p_primary_key_column": {
+        "type": "string"
+      }
+    }
+  }
+}
